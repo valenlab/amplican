@@ -65,6 +65,32 @@ test_that("input order, partial resume and legacy alignments preserve numerical 
   compare(reordered)
 })
 
+test_that("resuming repairs normalization of cached events with range names", {
+  folder <- tempfile("pipeline-range-names-"); dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE))
+  fixture <- up_fixture(folder)
+  results <- file.path(folder, "results")
+  up_pipeline(fixture, results, batch_size = 1000)
+  truth <- up_outputs(results)
+  alignments <- file.path(results, "alignments")
+  shifted_path <- file.path(alignments, "events_filtered_shifted.csv")
+  normalized_path <- file.path(alignments, "events_filtered_shifted_normalized.csv")
+  shifted <- data.table::fread(shifted_path)
+  expect_false("names" %in% c(names(truth$raw), names(shifted), names(truth$events)))
+  expect_equal(up_rows(truth$events[consensus & overlaps], names(up_events())), up_rows(up_events()))
+
+  shifted$names <- shifted$read_id
+  data.table::fwrite(shifted, shifted_path)
+  stale <- amplicanNormalize(shifted, truth$summary)
+  expect_equal(nrow(stale[consensus & overlaps]), 9L)
+  data.table::fwrite(stale, normalized_path)
+
+  up_pipeline(fixture, results, batch_size = 1000)
+  repaired <- up_outputs(results)
+  expect_equal(up_rows(repaired$events), up_rows(truth$events))
+  expect_equal(up_rows(repaired$summary), up_rows(truth$summary))
+})
+
 test_that("both exported pipeline defaults apply their own normalization threshold", {
   folder <- tempfile("pipeline-defaults-"); dir.create(folder)
   on.exit(unlink(folder, recursive = TRUE))

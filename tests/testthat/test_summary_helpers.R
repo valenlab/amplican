@@ -45,7 +45,7 @@ test_that("buffered overlap uses the same origin in absolute and relative coordi
                 TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, FALSE)
   expect_identical(suppressMessages(amplicanOverlap(events, config, cut_buffer = 2)), expected)
   origins <- c(A = 6L, B = 4L, whole = 1L)[events$seqnames]
-  relative_events <- transform(events, start = start - origins, end = end - origins)
+  relative_events <- base::transform(events, start = start - origins, end = end - origins)
   expect_identical(suppressMessages(amplicanOverlap(relative_events, config, cut_buffer = 2, relative = TRUE)), expected)
   expect_identical(amplicanOverlap(events[FALSE, ], config), logical())
   expect_identical(suppressMessages(amplicanOverlap(events[16:1, ], config[3:1, ], cut_buffer = 2)), rev(expected))

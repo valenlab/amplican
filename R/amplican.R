@@ -39,6 +39,12 @@
   )
 }
 
+readEventTable <- function(path, ...) {
+  events <- data.table::fread(path, ...)
+  if ("names" %in% names(events)) events$names <- NULL
+  events
+}
+
 extractAlignmentChunk <- function(path, write_alignments_format) {
   chunk_aln <- readRDS(path)
   csv_file <- gsub("_aln.rds", "_events.csv", path)
@@ -157,7 +163,7 @@ amplicanPipe <- function(min_freq_default) {
         aln <- data.table::as.data.table(aln)
       } else {
         message("Reading complete events - unfiltered.")
-        aln <- data.table::fread(re_file)
+        aln <- readEventTable(re_file)
       }
     } else {
       tempFolder <- file.path(resultsFolder, "temp")
@@ -231,14 +237,14 @@ amplicanPipe <- function(min_freq_default) {
         file.rename(cfgT_temp_file_writing, cfgT_temp_file)
 
         message("Saving complete events - unfiltered...")
-        aln <- data.table::rbindlist(lapply(chunk_results, function(x) data.table::fread(x$events_file, na.strings = "")), fill = TRUE)
+        aln <- data.table::rbindlist(lapply(chunk_results, function(x) readEventTable(x$events_file, na.strings = "")), fill = TRUE)
         re_file_temp <- paste0(re_file, ".temp")
         data.table::fwrite(aln, re_file_temp)
         file.rename(re_file_temp, re_file)
         message("Saved complete events - unfiltered.")
       } else {
         message("Reading complete events - unfiltered.")
-        aln <- data.table::fread(re_file, na.strings = "")
+        aln <- readEventTable(re_file, na.strings = "")
         cfgT <- readRDS(cfgT_temp_file)
       }
     }
@@ -339,7 +345,7 @@ amplicanPipe <- function(min_freq_default) {
       # shift to relative (most left UPPER case is position 0)
       message("Shifting events as relative...")
       data.table::setDF(aln)
-      aln <- data.frame(amplicanMap(aln, cfgT), stringsAsFactors = FALSE)
+      aln <- eventTable(amplicanMap(aln, cfgT))
       message("Saving shifted events - filtered...")
       efs_file_temp <- paste0(efs_file, ".temp")
       data.table::fwrite(aln, efs_file_temp)
@@ -352,7 +358,7 @@ amplicanPipe <- function(min_freq_default) {
       file.rename(cs_file_temp, cs_file)
     } else {
       message("Reading shifted events - filtered.")
-      aln <- fread(efs_file, na.strings = "")
+      aln <- readEventTable(efs_file, na.strings = "")
       cfgT <- fread(cs_file)
     }
 
@@ -360,7 +366,8 @@ amplicanPipe <- function(min_freq_default) {
       resultsFolder,
       "events_filtered_shifted_normalized.csv"
     )
-    if (!file.exists(efsn_file)) {
+    # Cached results with range names were normalized using the wrong keys.
+    if (!file.exists(efsn_file) || "names" %in% names(fread(efsn_file, nrows = 0L))) {
       message("Normalizing events...")
       # we remove all N as they are just noise from poor sequencing
       aln <- aln[!is.na(aln$replacement) & aln$replacement != "N", ]

@@ -174,7 +174,7 @@ test_that("generated alignments match an independent event reference", {
   ids <- seq_len(nrow(event_cases))
   for (strand in c("+", "-")) {
     actual <- canonical_events(extract_event_cases(ids, strand = strand))
-    actual <- as.data.frame(actual, row.names = seq_along(actual))
+    actual <- eventTable(actual)
     actual$seqnames <- as.character(actual$seqnames)
     actual$strand <- as.character(actual$strand)
     for (i in ids) {

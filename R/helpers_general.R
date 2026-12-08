@@ -137,6 +137,19 @@ defGR <- function(x,
 }
 
 
+# Keep the event-table layout independent of GRanges data.frame coercion.
+eventTable <- function(x) {
+  coordinates <- data.frame(
+    seqnames = as.factor(GenomicRanges::seqnames(x)),
+    start = IRanges::start(x), end = IRanges::end(x), width = IRanges::width(x),
+    strand = as.factor(GenomicRanges::strand(x))
+  )
+  metadata <- as.data.frame(S4Vectors::mcols(x, use.names = FALSE),
+                            stringsAsFactors = FALSE)
+  cbind(coordinates, metadata)
+}
+
+
 #' Cumulative sum to calculate shift
 #'
 #' @keywords internal
@@ -415,15 +428,15 @@ getEventInfo <- function(align, ID, ampl_shift, strand_info = "+") {
 cigarsToEvents <- function(cigars, aln_pos_start, query_seq, ref, read_id, mapq,
                            seqnames, strands, counts) {
 
-  if (!requireNamespace("GenomicAlignments", quietly = TRUE)) {
-    stop("Install GenomicAlignments before calling this function.")
+  if (!requireNamespace("cigarillo", quietly = TRUE)) {
+    stop("Install cigarillo before calling this function.")
   }
 
   ids <- seq_along(cigars)
   # INS
-  ins <- GenomicAlignments::cigarRangesAlongQuerySpace(cigars, ops = "I")
+  ins <- cigarillo::cigars_as_ranges_along_query(cigars, ops = "I")
   repl <- Biostrings::extractAt(Biostrings::DNAStringSet(query_seq), ins)
-  ins <- GenomicAlignments::cigarRangesAlongPairwiseSpace(cigars, ops = "I")
+  ins <- cigarillo::cigars_as_ranges_along_pwa(cigars, ops = "I")
   csum <- lapply(ins, function(x) -1L * cumsumw(x))
   csum <- IRanges::IntegerList(csum)
 
@@ -450,8 +463,8 @@ cigarsToEvents <- function(cigars, aln_pos_start, query_seq, ref, read_id, mapq,
     GenomicRanges::GRanges()
   }
   # DEL
-  del <- GenomicAlignments::cigarRangesAlongReferenceSpace(
-    cigars, ops = c("D", "N"), pos = aln_pos_start)
+  del <- cigarillo::cigars_as_ranges_along_ref(
+    cigars, ops = c("D", "N"), lmmpos = aln_pos_start)
   origin <- Biostrings::extractAt(Biostrings::DNAStringSet(ref), del)
   names(del) <- ids
   del <- unlist(del, use.names = TRUE)
@@ -473,12 +486,12 @@ cigarsToEvents <- function(cigars, aln_pos_start, query_seq, ref, read_id, mapq,
   }
 
   # MISMATCH - X #TODO MD tags contain mm too if X not present in CIGARS
-  mm <- GenomicAlignments::cigarRangesAlongQuerySpace(cigars, ops = "X")
+  mm <- cigarillo::cigars_as_ranges_along_query(cigars, ops = "X")
   repl <- Biostrings::extractAt(Biostrings::DNAStringSet(query_seq), mm)
   repl <- unlist(repl, use.names = FALSE)
   repl_l <- unlist(strsplit(as.character(repl[width(repl) > 1]), ""))
   repl <- as.character(repl[width(repl) == 1])
-  mm <- GenomicAlignments::cigarRangesAlongReferenceSpace(cigars, ops = "X")
+  mm <- cigarillo::cigars_as_ranges_along_ref(cigars, ops = "X")
   names(mm) <- ids
   mm <- unlist(mm, use.names = TRUE)
   mm_l <- mm[width(mm) > 1]

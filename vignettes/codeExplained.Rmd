@@ -946,7 +946,7 @@ start positions, the query (read) sequences, the reference (amplicon)
 sequences, read IDs, mapping quality scores, sequence names, strands, and
 read counts. The function parses the CIGAR operations (M, I, D, X, N) and
 converts them into insertion, deletion, and mismatch events in the GRanges
-format. This function requires the `GenomicAlignments` package to be
+format. This function requires the `cigarillo` package to be
 installed.
 
 **`pairToEvents`** accepts alignment results in the "pair" output format

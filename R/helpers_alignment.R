@@ -284,7 +284,7 @@ is_hdr_strict <- function(aln, cfgT, scoring_matrix,
       ampl_start = start(subj)
     )
     if (length(hdr_events) == 0) next()
-    hdr_events <- amplicanMap(hdr_events, cfgT)
+    hdr_dt <- as.data.table(eventTable(amplicanMap(hdr_events, cfgT)))
 
     # this is strict algorithm
     # we take only consensus events
@@ -292,7 +292,7 @@ is_hdr_strict <- function(aln, cfgT, scoring_matrix,
     if (nrow(events) == 0) next()
 
     hits <- data.table::merge.data.table(as.data.table(events),
-      as.data.table(hdr_events),
+      hdr_dt,
       all.x = F, all.y = F,
       by = c(
         "start", "end", "width",
@@ -302,7 +302,7 @@ is_hdr_strict <- function(aln, cfgT, scoring_matrix,
     if (nrow(hits) == 0) next()
     hits <- as.data.table(hits)
     hits <- hits[, .(n = .N), by = "read_id.x"]
-    hits <- hits$read_id.x[hits$n == length(hdr_events)] # make sure all events are represented
+    hits <- hits$read_id.x[hits$n == nrow(hdr_dt)] # make sure all events are represented
 
     # enforce donor_mismatch: count extra events within the UPPERCASE window
     if (is.finite(donor_mismatch) && length(hits) > 0) {
@@ -319,7 +319,6 @@ is_hdr_strict <- function(aln, cfgT, scoring_matrix,
         in_window <- IRanges::overlapsAny(hit_ranges, ug)
         windowed <- hit_events[in_window, .(n = .N), by = "read_id"]
         # subtract donor events that fall in the window
-        hdr_dt <- as.data.table(hdr_events)
         hdr_ranges <- IRanges::IRanges(
           start = hdr_dt$start, end = hdr_dt$end
         )

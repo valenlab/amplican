@@ -47,7 +47,7 @@ Imports:
 Suggests:
     testthat (>= 3.2.0),
     BiocStyle,
-    GenomicAlignments
+    cigarillo
 Collate: 
     'helpers_general.R'
     'AlignmentsExperimentSet-class.R'

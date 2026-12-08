@@ -69,18 +69,18 @@ test_that("mapping uses each experiment's oriented first uppercase position", {
     start = c(7L, 3L, 11L, 8L), end = c(7L, 4L, 11L, 8L),
     width = c(1L, 2L, 1L, 1L), strand = "+", type = c("mismatch", "insertion", "deletion", "mismatch"),
     read_id = c(2, 1, 2, 3), counts = c(2, 3, 2, 5), replacement = c("A", "CC", "", "T"))
-  mapped <- as.data.frame(amplicanMap(events, cfg))
+  mapped <- eventTable(amplicanMap(events, cfg))
   expect_identical(mapped$start, c(0L, -1L, 4L, 4L))
   expect_identical(mapped$end, c(0L, 0L, 4L, 4L))
   expect_equal(mapped[, names(events)[!names(events) %in% c("seqnames", "start", "end", "strand")]],
                events[, names(events)[!names(events) %in% c("seqnames", "start", "end", "strand")]])
-  expect_equal(up_rows(as.data.frame(amplicanMap(events[4:1, ], cfg[3:1, ]))), up_rows(mapped))
+  expect_equal(up_rows(eventTable(amplicanMap(events[4:1, ], cfg[3:1, ]))), up_rows(mapped))
   no_upper <- events[1, ]; no_upper$seqnames <- "none"
   expect_warning(absent <- amplicanMap(no_upper, cfg), "without UPPER case")
   expect_length(absent, 0)
   mixed <- rbind(events[1:2, ], no_upper, events[3:4, ])
   expect_warning(mixed_mapped <- amplicanMap(mixed, cfg), "without UPPER case")
-  expect_equal(up_rows(as.data.frame(mixed_mapped)), up_rows(mapped))
+  expect_equal(up_rows(eventTable(mixed_mapped)), up_rows(mapped))
   expect_length(amplicanMap(events[FALSE, ], cfg), 0)
 })
 

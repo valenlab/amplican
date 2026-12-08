@@ -882,7 +882,7 @@ setMethod("extractEvents", "AlignmentsExperimentSet", function(
   object, use_parallel = FALSE) {
 
   if (length(readCounts(object)) == 0) {
-    return(BiocGenerics::as.data.frame(GenomicRanges::GRanges()))
+    return(eventTable(GenomicRanges::GRanges()))
   }
 
   p <- if (!use_parallel) {
@@ -927,8 +927,7 @@ setMethod("extractEvents", "AlignmentsExperimentSet", function(
   }, BPPARAM = p)
 
   finalGR <- unlist(GenomicRanges::GRangesList(finalGR), use.names = FALSE)
-  flipRanges(GenomicRanges::as.data.frame(finalGR, row.names = NULL),
-             exp_data)
+  flipRanges(eventTable(finalGR), exp_data)
 })
 
 
