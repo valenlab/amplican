@@ -21,7 +21,7 @@ test_that("all FASTQ modes and batch sizes produce the explicit pipeline truth",
 test_that("input order, partial resume and legacy alignments preserve numerical outputs", {
   folder <- tempfile("pipeline-resume-"); dir.create(folder)
   on.exit(unlink(folder, recursive = TRUE))
-  fixture <- up_fixture(folder)
+  fixture <- up_fixture(normalizePath(folder, mustWork = TRUE))
   results <- file.path(folder, "baseline")
   up_pipeline(fixture, results)
   truth <- up_outputs(results)
